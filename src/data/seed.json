@@ -1,0 +1,365 @@
+[
+ {
+  "topic": "Arrays",
+  "title": "Two Sum",
+  "link": "https://leetcode.com/problems/two-sum",
+  "difficulty": "Easy",
+  "tags": [
+   "hash-map"
+  ],
+  "time": "O(n)",
+  "space": "O(n)",
+  "statement": "Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.\n\nYou may assume that each input would have exactly one solution, and you may not use the same element twice.",
+  "examples": [
+   {
+    "type": "array",
+    "input": {
+     "nums": [2, 7, 11, 15],
+     "target": 9
+    },
+    "output": [0, 1],
+    "explanation": "Because nums[0] + nums[1] == 9, we return [0, 1]."
+   }
+  ],
+  "pitfalls": [
+   "Using the same element twice: look up in the map before inserting the current number.",
+   "Duplicates such as [3, 3] with target 6 work because you look up before you insert.",
+   "Return indices, not values."
+  ],
+  "crux": "The question is really asking for a lookup of the complement. Whenever you need a partner for each element, think of trading space for time with a hash map.",
+  "followUps": [
+   "What if the array is sorted? (two pointers, O(1) space)",
+   "What if there can be several valid pairs and you need all of them?",
+   "What if the input is a stream and you cannot store everything?"
+  ],
+  "approach": "Walk the array once and keep a map of value to index. For each number, check whether target minus the number was already seen. If yes, you have the pair.",
+  "solutions": [
+   {
+    "label": "Hash map",
+    "language": "javascript",
+    "time": "O(n)",
+    "space": "O(n)",
+    "approach": "Walk the array once and keep a map of value to index. For each number, check whether target minus the number was already seen. If yes, you have the pair.",
+    "code": "function twoSum(nums, target) {\n  const seen = new Map();\n  for (let i = 0; i < nums.length; i++) {\n    const need = target - nums[i];\n    if (seen.has(need)) return [seen.get(need), i];\n    seen.set(nums[i], i);\n  }\n  return [];\n}"
+   },
+   {
+    "label": "Brute force",
+    "language": "cpp",
+    "time": "O(n²)",
+    "space": "O(1)",
+    "approach": "Check every pair (i, j) with i < j and return the indices as soon as a[i] + a[j] equals the target. Uses no extra memory beyond loop variables.",
+    "code": "vector<int> twoSum(vector<int>& a, int t) {\n    for (int i = 0; i < a.size(); i++)\n        for (int j = i + 1; j < a.size(); j++)\n            if (a[i] + a[j] == t) return {i, j};\n    return {};\n}"
+   }
+  ]
+ },
+ {
+  "topic": "Arrays",
+  "title": "Maximum Subarray",
+  "link": "https://leetcode.com/problems/maximum-subarray",
+  "difficulty": "Medium",
+  "tags": [
+   "kadane"
+  ],
+  "time": "O(n)",
+  "space": "O(1)",
+  "statement": "Given an integer array nums, find the contiguous subarray with the largest sum, and return its sum.",
+  "examples": [
+   {
+    "type": "array",
+    "input": {
+     "nums": [-2, 1, -3, 4, -1, 2, 1, -5, 4]
+    },
+    "output": 6,
+    "explanation": "The subarray [4, -1, 2, 1] has the largest sum 6."
+   }
+  ],
+  "pitfalls": [
+   "All-negative arrays: start from nums[0], not 0, or you will wrongly return 0.",
+   "On a reset, set the running sum to the current element, not to 0."
+  ],
+  "crux": "A running sum that goes negative can never help a later subarray, so drop it and restart. The answer is the best running sum seen.",
+  "followUps": [
+   "Return the start and end indices of the subarray too.",
+   "What if the array is circular?",
+   "Maximum product subarray: what changes with negative numbers?"
+  ],
+  "approach": "Kadane’s algorithm. At each index, either extend the current subarray or start fresh at this element, whichever is larger. Track the best sum seen so far.",
+  "solutions": [
+   {
+    "label": "Kadane",
+    "language": "javascript",
+    "code": "function maxSubArray(nums) {\n  let cur = nums[0], best = nums[0];\n  for (let i = 1; i < nums.length; i++) {\n    cur = Math.max(nums[i], cur + nums[i]);\n    best = Math.max(best, cur);\n  }\n  return best;\n}"
+   }
+  ]
+ },
+ {
+  "topic": "Arrays",
+  "title": "Trapping Rain Water",
+  "link": "https://leetcode.com/problems/trapping-rain-water",
+  "difficulty": "Hard",
+  "tags": [
+   "two-pointers"
+  ],
+  "time": "O(n)",
+  "space": "O(1)",
+  "statement": "Given n non-negative integers representing an elevation map where the width of each bar is 1, compute how much water it can trap after raining.",
+  "examples": [
+   {
+    "type": "array",
+    "input": {
+     "height": [0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]
+    },
+    "output": 6,
+    "explanation": "6 units of rain water are trapped between the bars."
+   }
+  ],
+  "pitfalls": [
+   "Update the side max before computing trapped water, or you can get negative values.",
+   "Empty input and arrays with fewer than 3 bars should return 0."
+  ],
+  "crux": "Each bar holds water up to min(maxLeft, maxRight) minus its own height. Moving the pointer on the smaller side is safe because the other side already guarantees a taller wall.",
+  "followUps": [
+   "Solve it with a monotonic stack instead.",
+   "Extend it to a 2D elevation map (Trapping Rain Water II)."
+  ],
+  "approach": "Water above a bar is limited by the shorter of the tallest bars on its left and right. Use two pointers moving inward, always advancing the side with the smaller max.",
+  "solutions": [
+   {
+    "label": "Two pointers",
+    "language": "cpp",
+    "code": "int trap(vector<int>& h) {\n    int l = 0, r = h.size() - 1, lm = 0, rm = 0, ans = 0;\n    while (l < r) {\n        if (h[l] < h[r]) {\n            lm = max(lm, h[l]); ans += lm - h[l++];\n        } else {\n            rm = max(rm, h[r]); ans += rm - h[r--];\n        }\n    }\n    return ans;\n}"
+   }
+  ]
+ },
+ {
+  "topic": "Binary Search",
+  "title": "Binary Search",
+  "link": "https://leetcode.com/problems/binary-search",
+  "difficulty": "Easy",
+  "tags": [
+   "binary-search"
+  ],
+  "time": "O(log n)",
+  "space": "O(1)",
+  "statement": "Given a sorted array of distinct integers nums and a target value, return the index if target is found, or -1 otherwise.",
+  "examples": [
+   {
+    "type": "array",
+    "input": {
+     "nums": [-1, 0, 3, 5, 9, 12],
+     "target": 9
+    },
+    "output": 4,
+    "explanation": "9 exists in nums and its index is 4."
+   }
+  ],
+  "pitfalls": [
+   "Compute mid as lo + (hi - lo) / 2 to avoid integer overflow in languages with fixed-width ints.",
+   "Loop while lo <= hi, not lo < hi, or you miss a window of one element.",
+   "Move with mid + 1 and mid - 1, otherwise the loop can run forever."
+  ],
+  "approach": "Keep a window [lo, hi]. Compare the middle element with the target and discard the half that cannot contain it. Compute mid as lo + (hi - lo) / 2 to avoid overflow.",
+  "solutions": [
+   {
+    "label": "Iterative",
+    "language": "javascript",
+    "code": "function search(nums, target) {\n  let lo = 0, hi = nums.length - 1;\n  while (lo <= hi) {\n    const mid = lo + Math.floor((hi - lo) / 2);\n    if (nums[mid] === target) return mid;\n    if (nums[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}"
+   }
+  ]
+ },
+ {
+  "topic": "Sorting Algorithms",
+  "title": "Merge Intervals",
+  "link": "https://leetcode.com/problems/merge-intervals",
+  "difficulty": "Medium",
+  "tags": [
+   "sorting",
+   "intervals"
+  ],
+  "time": "O(n log n)",
+  "space": "O(n)",
+  "statement": "Given an array of intervals where intervals[i] = [start_i, end_i], merge all overlapping intervals and return an array of the non-overlapping intervals.",
+  "examples": [
+   {
+    "type": "matrix",
+    "input": {
+     "intervals": [[1, 3], [2, 6], [8, 10], [15, 18]]
+    },
+    "output": [[1, 6], [8, 10], [15, 18]],
+    "explanation": "Intervals [1, 3] and [2, 6] overlap and merge into [1, 6]."
+   }
+  ],
+  "approach": "Sort by start time. Walk through the list; if the current interval starts before the last merged one ends, extend the end. Otherwise push it as a new interval.",
+  "solutions": [
+   {
+    "label": "Sort and sweep",
+    "language": "javascript",
+    "code": "function merge(iv) {\n  iv.sort((a, b) => a[0] - b[0]);\n  const out = [iv[0]];\n  for (const [s, e] of iv.slice(1)) {\n    const last = out[out.length - 1];\n    if (s <= last[1]) last[1] = Math.max(last[1], e);\n    else out.push([s, e]);\n  }\n  return out;\n}"
+   }
+  ]
+ },
+ {
+  "topic": "Linked Lists",
+  "title": "Reverse Linked List",
+  "link": "https://leetcode.com/problems/reverse-linked-list",
+  "difficulty": "Easy",
+  "tags": [
+   "pointers"
+  ],
+  "time": "O(n)",
+  "space": "O(1)",
+  "statement": "Given the head of a singly linked list, reverse the list, and return the reversed list.",
+  "examples": [
+   {
+    "type": "linked-list",
+    "input": {
+     "head": [1, 2, 3, 4, 5]
+    },
+    "output": [5, 4, 3, 2, 1]
+   }
+  ],
+  "approach": "Walk the list with three pointers: previous, current and next. Point each node back at its predecessor, then advance.",
+  "solutions": [
+   {
+    "label": "Iterative",
+    "language": "cpp",
+    "code": "ListNode* reverseList(ListNode* head) {\n    ListNode* prev = nullptr;\n    while (head) {\n        ListNode* next = head->next;\n        head->next = prev;\n        prev = head;\n        head = next;\n    }\n    return prev;\n}"
+   }
+  ]
+ },
+ {
+  "topic": "Linked Lists",
+  "title": "Detect Cycle in Linked List",
+  "link": "https://leetcode.com/problems/linked-list-cycle",
+  "difficulty": "Medium",
+  "tags": [
+   "fast-slow-pointers"
+  ],
+  "time": "O(n)",
+  "space": "O(1)",
+  "statement": "Given head, the head of a linked list, determine if the linked list has a cycle in it.",
+  "examples": [
+   {
+    "type": "linked-list",
+    "input": {
+     "head": [3, 2, 0, -4],
+     "pos": 1
+    },
+    "output": true,
+    "explanation": "There is a cycle in the linked list, where the tail connects to the 1st node (0-indexed)."
+   }
+  ],
+  "pitfalls": [
+   "Check both fast and fast.next for null before moving two steps.",
+   "An empty list and a single node pointing to itself are both edge cases."
+  ],
+  "crux": "A hash set works but costs O(n) space. The trick is that two pointers at different speeds must meet inside a cycle, like runners on a loop.",
+  "followUps": [
+   "Find the node where the cycle starts.",
+   "Find the length of the cycle.",
+   "Why does the fast pointer never skip over the slow one?"
+  ],
+  "approach": "Move one pointer one step and another two steps at a time. If there is a cycle they must meet; if the fast pointer reaches the end, there is none.",
+  "solutions": [
+   {
+    "label": "Floyd",
+    "language": "cpp",
+    "code": "bool hasCycle(ListNode* head) {\n    ListNode *slow = head, *fast = head;\n    while (fast && fast->next) {\n        slow = slow->next;\n        fast = fast->next->next;\n        if (slow == fast) return true;\n    }\n    return false;\n}"
+   }
+  ]
+ },
+ {
+  "topic": "Stacks & Queues",
+  "title": "Valid Parentheses",
+  "link": "https://leetcode.com/problems/valid-parentheses",
+  "difficulty": "Easy",
+  "tags": [
+   "stack"
+  ],
+  "time": "O(n)",
+  "space": "O(n)",
+  "approach": "Push every opening bracket. On a closing bracket, the top of the stack must be its matching opener. At the end the stack must be empty.",
+  "solutions": [
+   {
+    "label": "Stack",
+    "language": "javascript",
+    "code": "function isValid(s) {\n  const pair = { ')': '(', ']': '[', '}': '{' };\n  const st = [];\n  for (const ch of s) {\n    if (pair[ch]) { if (st.pop() !== pair[ch]) return false; }\n    else st.push(ch);\n  }\n  return st.length === 0;\n}"
+   }
+  ]
+ },
+ {
+  "topic": "Stacks & Queues",
+  "title": "Implement Queue using Stacks",
+  "link": "https://leetcode.com/problems/implement-queue-using-stacks",
+  "difficulty": "Easy",
+  "tags": [
+   "stack",
+   "design"
+  ],
+  "time": "O(1) amortized",
+  "space": "O(n)",
+  "crux": "Reversing twice restores the order. Moving items between the stacks only when the output stack is empty means every element moves at most twice, which is why pop is O(1) amortized.",
+  "followUps": [
+   "Implement a stack using queues.",
+   "Make push O(1) worst case instead of pop."
+  ],
+  "approach": "Use an input stack for pushes and an output stack for pops. When the output stack is empty, move everything over from the input stack, which reverses the order.",
+  "solutions": [
+   {
+    "label": "Two stacks",
+    "language": "javascript",
+    "code": "class MyQueue {\n  constructor() { this.inp = []; this.out = []; }\n  push(x) { this.inp.push(x); }\n  pop() { this.peek(); return this.out.pop(); }\n  peek() {\n    if (!this.out.length)\n      while (this.inp.length) this.out.push(this.inp.pop());\n    return this.out[this.out.length - 1];\n  }\n  empty() { return !this.inp.length && !this.out.length; }\n}"
+   }
+  ]
+ },
+ {
+  "topic": "Dynamic Programming",
+  "title": "Climbing Stairs",
+  "link": "https://leetcode.com/problems/climbing-stairs",
+  "difficulty": "Easy",
+  "tags": [
+   "1d-dp"
+  ],
+  "time": "O(n)",
+  "space": "O(1)",
+  "approach": "The ways to reach step n is the ways to reach n-1 plus n-2, so it is a Fibonacci recurrence. Keep only the last two values.",
+  "solutions": [
+   {
+    "label": "Rolling variables",
+    "language": "javascript",
+    "code": "function climbStairs(n) {\n  let a = 1, b = 1;\n  for (let i = 2; i <= n; i++) [a, b] = [b, a + b];\n  return b;\n}"
+   }
+  ]
+ },
+ {
+  "topic": "Dynamic Programming",
+  "title": "Coin Change",
+  "link": "https://leetcode.com/problems/coin-change",
+  "difficulty": "Medium",
+  "tags": [
+   "1d-dp",
+   "unbounded-knapsack"
+  ],
+  "time": "O(amount × coins)",
+  "space": "O(amount)",
+  "pitfalls": [
+   "Start dp with Infinity (or amount + 1), not 0, or the minimum comes out wrong.",
+   "amount = 0 should return 0.",
+   "Check c <= x before reading dp[x - c]."
+  ],
+  "crux": "Greedy (always take the biggest coin) fails, for example coins 1, 3, 4 with amount 6. You have to try every coin at every amount, which is what the DP does.",
+  "followUps": [
+   "Count the number of ways to make the amount (Coin Change II).",
+   "Return the actual coins used, not just the count.",
+   "What if each coin can be used only once?"
+  ],
+  "approach": "dp[x] is the fewest coins to make x. For every coin c that fits, dp[x] = min(dp[x], dp[x - c] + 1). Start with dp[0] = 0 and everything else as infinity.",
+  "solutions": [
+   {
+    "label": "Bottom-up",
+    "language": "javascript",
+    "code": "function coinChange(coins, amount) {\n  const dp = Array(amount + 1).fill(Infinity);\n  dp[0] = 0;\n  for (let x = 1; x <= amount; x++)\n    for (const c of coins)\n      if (c <= x) dp[x] = Math.min(dp[x], dp[x - c] + 1);\n  return dp[amount] === Infinity ? -1 : dp[amount];\n}"
+   }
+  ]
+ }
+]

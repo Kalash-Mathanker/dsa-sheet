@@ -1,0 +1,181 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-sans: "Instrument Sans", system-ui, sans-serif;
+    --bg: #f4f6f4;
+    --surface: #ffffff;
+    --surface-2: #eef2ef;
+    --ink: #162328;
+    --muted: #5b6b70;
+    --line: #dde3df;
+    --accent: #1f6f8b;
+    --accent-soft: rgba(31, 111, 139, 0.1);
+    --accent-ink: #ffffff;
+    --easy: #267343;
+    --easy-bg: rgba(38, 115, 67, 0.1);
+    --med: #a36214;
+    --med-bg: rgba(163, 98, 20, 0.1);
+    --hard: #b03a48;
+    --hard-bg: rgba(176, 58, 72, 0.1);
+    --code-bg: #121d23;
+    --code-ink: #e2ecf0;
+    --code-bar: #18262e;
+    --code-line: rgba(140, 175, 190, 0.2);
+    --hl-k: #7cc4fa;
+    --hl-s: #98e094;
+    --hl-c: #7f97a3;
+    --hl-n: #f0c274;
+    --copy-bg: rgba(255, 255, 255, 0.08);
+    --copy-line: rgba(255, 255, 255, 0.16);
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d161a;
+      --surface: #142228;
+      --surface-2: #192a31;
+      --ink: #e4ecee;
+      --muted: #90a3a9;
+      --line: #23353c;
+      --accent: #5bb6d3;
+      --accent-soft: rgba(91, 182, 211, 0.13);
+      --accent-ink: #09171c;
+      --easy: #63c785;
+      --easy-bg: rgba(99, 199, 133, 0.13);
+      --med: #e6a852;
+      --med-bg: rgba(230, 168, 82, 0.13);
+      --hard: #f0808d;
+      --hard-bg: rgba(240, 128, 141, 0.13);
+      --code-bg: #0b1318;
+      --code-bar: #101b22;
+      --code-line: #21343e;
+      color-scheme: dark;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #0d161a;
+    --surface: #142228;
+    --surface-2: #192a31;
+    --ink: #e4ecee;
+    --muted: #90a3a9;
+    --line: #23353c;
+    --accent: #5bb6d3;
+    --accent-soft: rgba(91, 182, 211, 0.13);
+    --accent-ink: #09171c;
+    --easy: #63c785;
+    --easy-bg: rgba(99, 199, 133, 0.13);
+    --med: #e6a852;
+    --med-bg: rgba(230, 168, 82, 0.13);
+    --hard: #f0808d;
+    --hard-bg: rgba(240, 128, 141, 0.13);
+    --code-bg: #0b1318;
+    --code-bar: #101b22;
+    --code-line: #21343e;
+    color-scheme: dark;
+  }
+
+  /* Accent palettes (light & dark) */
+  :root[data-palette="indigo"] {
+    --accent: #4f46e5;
+    --accent-soft: rgba(79, 70, 229, 0.1);
+  }
+  :root[data-palette="emerald"] {
+    --accent: #1f7a53;
+    --accent-soft: rgba(31, 122, 83, 0.1);
+  }
+  :root[data-palette="amber"] {
+    --accent: #b45309;
+    --accent-soft: rgba(180, 83, 9, 0.1);
+  }
+  :root[data-palette="rose"] {
+    --accent: #be123c;
+    --accent-soft: rgba(190, 18, 60, 0.1);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root[data-palette="indigo"]:not([data-theme="light"]) {
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.14);
+      --accent-ink: #0d0e24;
+    }
+    :root[data-palette="emerald"]:not([data-theme="light"]) {
+      --accent: #58c48f;
+      --accent-soft: rgba(88, 196, 143, 0.14);
+      --accent-ink: #071c12;
+    }
+    :root[data-palette="amber"]:not([data-theme="light"]) {
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --accent-ink: #1c1202;
+    }
+    :root[data-palette="rose"]:not([data-theme="light"]) {
+      --accent: #fb7185;
+      --accent-soft: rgba(251, 113, 133, 0.14);
+      --accent-ink: #24070d;
+    }
+  }
+
+  :root[data-theme="dark"][data-palette="indigo"] {
+    --accent: #818cf8;
+    --accent-soft: rgba(129, 140, 248, 0.14);
+    --accent-ink: #0d0e24;
+  }
+  :root[data-theme="dark"][data-palette="emerald"] {
+    --accent: #58c48f;
+    --accent-soft: rgba(88, 196, 143, 0.14);
+    --accent-ink: #071c12;
+  }
+  :root[data-theme="dark"][data-palette="amber"] {
+    --accent: #f59e0b;
+    --accent-soft: rgba(245, 158, 11, 0.14);
+    --accent-ink: #1c1202;
+  }
+  :root[data-theme="dark"][data-palette="rose"] {
+    --accent: #fb7185;
+    --accent-soft: rgba(251, 113, 133, 0.14);
+    --accent-ink: #24070d;
+  }
+
+  body {
+    @apply m-0 bg-canvas text-ink font-sans text-[15px] leading-relaxed antialiased;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-accent outline-offset-2;
+  }
+}
+
+/* Light code surface syntax tokens (e.g. Paper Notes) */
+:root[data-code="light"] {
+  --hl-k: #1d4ed8;
+  --hl-s: #15803d;
+  --hl-c: #898174;
+  --hl-n: #b45309;
+  --copy-bg: rgba(57, 53, 47, 0.07);
+  --copy-line: rgba(57, 53, 47, 0.18);
+}
+
+/* Syntax highlighter tokens emitted by utils/highlight.js */
+.k { color: var(--hl-k); }
+.s { color: var(--hl-s); }
+.c { color: var(--hl-c); font-style: italic; }
+.n { color: var(--hl-n); }
+
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
