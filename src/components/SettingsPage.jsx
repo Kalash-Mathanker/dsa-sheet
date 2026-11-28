@@ -1,12 +1,27 @@
-import { useState } from "react";
-import { ArrowLeft, Check, Monitor, Moon, RefreshCw, RotateCcw, Sun, Trash2, Upload } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  Check,
+  ChevronDown,
+  Monitor,
+  Moon,
+  RefreshCw,
+  RotateCcw,
+  Sun,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import {
   COLOR_PALETTES,
   FONT_STYLES,
   THEME_MODES,
   THEME_PRESETS,
 } from "../constants/settings";
-import { BTN, BTN_DANGER, DIFFICULTY_BADGE } from "../constants/ui";
+import { TOPICS } from "../constants/topics";
+import { compareByLearningPath } from "../constants/questions";
+import { BTN, BTN_DANGER, BTN_PRIMARY, DIFFICULTY_BADGE, FIELD_CLS } from "../constants/ui";
 import { TagBadge } from "./TagBadge";
 
 const MODE_ICONS = {
@@ -16,7 +31,7 @@ const MODE_ICONS = {
 };
 
 /**
- * Full-page settings view for theme presets, appearance mode, accent color, font style, and admin data tools.
+ * Full-page settings view for question ordering & topic rearrangement, themes, fonts, and admin tools.
  */
 export default function SettingsPage({
   settings,
@@ -24,6 +39,11 @@ export default function SettingsPage({
   onUpdate,
   onReset,
   onBack,
+  sortMode = "path",
+  onChangeSortMode,
+  questions = [],
+  activeTopic,
+  onSaveTopicOrder,
   onClearQuestionsCache,
   onClearAllCache,
   isAdmin,
@@ -31,10 +51,71 @@ export default function SettingsPage({
   onSeed,
   onDeleteAll,
 }) {
-  const [busyAction, setBusyAction] = useState(null); // null | "seed" | "delete" | "qcache" | "allcache"
+  const [busyAction, setBusyAction] = useState(null); // null | "seed" | "delete" | "qcache" | "allcache" | "reorder"
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [notice, setNotice] = useState({ type: "", text: "" });
   const [cacheNotice, setCacheNotice] = useState({ type: "", text: "" });
+  const [orderNotice, setOrderNotice] = useState({ type: "", text: "" });
+  const [orderTopic, setOrderTopic] = useState(() => activeTopic || TOPICS[0]);
+  const [arrangeOpen, setArrangeOpen] = useState(false);
+
+  const countsByTopic = useMemo(() => {
+    const map = {};
+    for (const q of questions) map[q.topic] = (map[q.topic] || 0) + 1;
+    return map;
+  }, [questions]);
+
+  const topicOrderedItems = useMemo(
+    () => questions.filter((q) => q.topic === orderTopic).sort(compareByLearningPath),
+    [questions, orderTopic]
+  );
+
+  const [draftIds, setDraftIds] = useState([]);
+
+  useEffect(() => {
+    setDraftIds(topicOrderedItems.map((q) => q.id));
+    setOrderNotice({ type: "", text: "" });
+  }, [orderTopic, topicOrderedItems]);
+
+  const draftItems = useMemo(() => {
+    const byId = new Map(topicOrderedItems.map((q) => [q.id, q]));
+    return draftIds.map((id) => byId.get(id)).filter(Boolean);
+  }, [topicOrderedItems, draftIds]);
+
+  const isOrderDirty =
+    draftIds.length === topicOrderedItems.length &&
+    draftIds.some((id, i) => id !== topicOrderedItems[i]?.id);
+
+  const moveDraftItem = (idx, delta) => {
+    setDraftIds((prev) => {
+      const nextIdx = idx + delta;
+      if (nextIdx < 0 || nextIdx >= prev.length) return prev;
+      const copy = [...prev];
+      const [item] = copy.splice(idx, 1);
+      copy.splice(nextIdx, 0, item);
+      return copy;
+    });
+    setOrderNotice({ type: "", text: "" });
+  };
+
+  const handleSaveOrder = async () => {
+    if (!draftIds.length || !onSaveTopicOrder) return;
+    setBusyAction("reorder");
+    setOrderNotice({ type: "", text: "" });
+    try {
+      await onSaveTopicOrder(draftIds);
+      setOrderNotice({ type: "ok", text: `Saved learning path order for ${orderTopic}.` });
+    } catch (e) {
+      setOrderNotice({
+        type: "err",
+        text: e?.code === "permission-denied"
+          ? "Could not save order. Make sure you are signed in as the admin."
+          : `Could not save order: ${e?.message || "Unknown error"}`,
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  };
 
   const handleClearQuestionsCache = async () => {
     setBusyAction("qcache");
@@ -123,6 +204,183 @@ export default function SettingsPage({
           <RotateCcw size={14} aria-hidden="true" /> Reset defaults
         </button>
       </div>
+
+      {/* Question Order & Topic Learning Path Rearrangement (Top) */}
+      <section className="rounded-[14px] border border-line bg-surface p-5">
+        <h2 className="m-0 text-base font-semibold">Question Order</h2>
+        <p className="mt-0.5 mb-3.5 text-sm text-muted">
+          Choose how questions are ordered inside each topic across the sheet and swipe deck.
+        </p>
+
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          {[
+            {
+              id: "path",
+              label: "Learning path",
+              hint: "Follow your custom concept-building order (or oldest first).",
+            },
+            {
+              id: "difficulty",
+              label: "Difficulty",
+              hint: "Group Easy → Medium → Hard alphabetically.",
+            },
+          ].map((opt) => {
+            const active = sortMode === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onChangeSortMode?.(opt.id)}
+                className={[
+                  "flex cursor-pointer items-start justify-between gap-3 rounded-xl border p-3.5 text-left transition-colors",
+                  active
+                    ? "border-accent bg-accent-soft"
+                    : "border-line bg-canvas hover:border-accent",
+                ].join(" ")}
+              >
+                <span className="grid min-w-0 flex-1">
+                  <span className="flex items-center justify-between gap-2 text-sm font-semibold">
+                    {opt.label}
+                    {active && <Check size={14} className="shrink-0 text-accent" aria-hidden="true" />}
+                  </span>
+                  <span className="mt-0.5 text-xs text-muted">{opt.hint}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {isAdmin && (
+          <div className="mt-4 rounded-xl border border-line bg-canvas/70">
+            <button
+              type="button"
+              aria-expanded={arrangeOpen}
+              onClick={() => setArrangeOpen((p) => !p)}
+              className="flex w-full cursor-pointer items-center justify-between gap-2 border-0 bg-transparent px-3.5 py-2.5 text-left"
+            >
+              <div className="min-w-0">
+                <h3 className="m-0 text-sm font-semibold text-ink">Rearrange Topic Questions</h3>
+                <p className="mt-0.5 mb-0 text-xs text-muted">
+                  Set the learning path order for any topic.
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="hidden rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-muted sm:inline-block">
+                  {orderTopic} ({countsByTopic[orderTopic] || 0})
+                </span>
+                <ChevronDown
+                  size={15}
+                  className={`text-muted transition-transform duration-150 ${arrangeOpen ? "rotate-180" : ""}`}
+                  aria-hidden="true"
+                />
+              </div>
+            </button>
+
+            {arrangeOpen && (
+              <div className="border-t border-line px-3.5 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs text-muted">
+                    New questions automatically append to the end.
+                  </span>
+                  <select
+                    aria-label="Topic to rearrange"
+                    value={orderTopic}
+                    onChange={(e) => setOrderTopic(e.target.value)}
+                    className={`${FIELD_CLS} w-full sm:w-auto sm:min-w-[220px]`}
+                  >
+                    {TOPICS.map((t) => (
+                      <option key={t} value={t}>
+                        {t} ({countsByTopic[t] || 0})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {draftItems.length === 0 ? (
+                  <p className="mt-3 mb-0 rounded-xl border border-dashed border-line bg-surface px-4 py-4 text-center text-xs text-muted">
+                    No questions in {orderTopic} yet.
+                  </p>
+                ) : (
+                  <>
+                    <div className="mt-3 grid max-h-[340px] gap-1.5 overflow-y-auto pr-0.5">
+                      {draftItems.map((q, idx) => (
+                        <div
+                          key={q.id}
+                          className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2"
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className="shrink-0 text-xs font-medium tabular-nums text-muted">
+                              {String(idx + 1).padStart(2, "0")}.
+                            </span>
+                            <span className="truncate text-sm font-medium text-ink">{q.title}</span>
+                            <span
+                              className={`hidden shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium sm:inline-block ${DIFFICULTY_BADGE[q.difficulty] || ""}`}
+                            >
+                              {q.difficulty}
+                            </span>
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={idx === 0 || busyAction === "reorder"}
+                              onClick={() => moveDraftItem(idx, -1)}
+                              aria-label={`Move ${q.title} up`}
+                              title="Move up"
+                              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-line bg-canvas text-ink transition-colors hover:enabled:border-accent hover:enabled:text-accent disabled:cursor-not-allowed disabled:opacity-35"
+                            >
+                              <ArrowUp size={13} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === draftItems.length - 1 || busyAction === "reorder"}
+                              onClick={() => moveDraftItem(idx, 1)}
+                              aria-label={`Move ${q.title} down`}
+                              title="Move down"
+                              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-line bg-canvas text-ink transition-colors hover:enabled:border-accent hover:enabled:text-accent disabled:cursor-not-allowed disabled:opacity-35"
+                            >
+                              <ArrowDown size={13} aria-hidden="true" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {draftItems.length > 1 && (
+                      <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          disabled={!isOrderDirty || busyAction === "reorder"}
+                          onClick={() => setDraftIds(topicOrderedItems.map((q) => q.id))}
+                          className={BTN}
+                        >
+                          Reset
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!isOrderDirty || busyAction === "reorder"}
+                          onClick={handleSaveOrder}
+                          className={BTN_PRIMARY}
+                        >
+                          <Check size={14} aria-hidden="true" />
+                          {busyAction === "reorder" ? "Saving…" : "Save order"}
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {orderNotice.text && (
+                  <p className={`mt-2.5 mb-0 text-xs ${orderNotice.type === "err" ? "text-hard" : "text-accent"}`}>
+                    {orderNotice.text}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* 6 Curated Theme Presets */}
       <section className="rounded-[14px] border border-line bg-surface p-5">

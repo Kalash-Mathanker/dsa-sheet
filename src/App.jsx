@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TOPIC_STORAGE_KEY, TOPICS } from "./constants/topics";
-import { DIFFICULTY_RANK } from "./constants/questions";
+import { compareByLearningPath, DIFFICULTY_RANK } from "./constants/questions";
 import { useAdmin } from "./hooks/useAdmin";
 import { useQuestions } from "./hooks/useQuestions";
 import { useSettings } from "./hooks/useSettings";
@@ -9,10 +9,12 @@ import TopicBar from "./components/TopicBar";
 import TopicHero from "./components/TopicHero";
 import FilterBar from "./components/FilterBar";
 import QuestionList from "./components/QuestionList";
-import QuestionDrawer from "./components/QuestionDrawer";
+import QuestionDeck from "./components/QuestionDeck";
 import QuestionForm from "./components/QuestionForm";
 import SettingsPage from "./components/SettingsPage";
 import Footer from "./components/Footer";
+
+const SORT_STORAGE_KEY = "dsa-sheet-sort";
 
 export default function App() {
   const { user, isAdmin, login, logout } = useAdmin();
@@ -21,6 +23,8 @@ export default function App() {
     loading,
     error,
     saveQuestion,
+    saveTopicOrder,
+    markRevised,
     removeQuestion,
     importSeed,
     clearAllQuestions,
@@ -38,9 +42,17 @@ export default function App() {
     } catch {}
     return null;
   });
+  const [sortMode, setSortMode] = useState(() => {
+    try {
+      const saved = localStorage.getItem(SORT_STORAGE_KEY);
+      if (saved === "path" || saved === "difficulty") return saved;
+    } catch {}
+    return "path";
+  });
   const [filter, setFilter] = useState({ q: "", d: "", t: "" });
   const [curId, setCurId] = useState(null);
   const [form, setForm] = useState(null); // null | "new" | question
+  const closingDeckRef = useRef(false);
 
   useEffect(() => {
     if (!activeTopic) return;
@@ -48,6 +60,12 @@ export default function App() {
       localStorage.setItem(TOPIC_STORAGE_KEY, activeTopic);
     } catch {}
   }, [activeTopic]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SORT_STORAGE_KEY, sortMode);
+    } catch {}
+  }, [sortMode]);
 
   useEffect(() => {
     const baseUrl = window.location.pathname + window.location.search;
@@ -58,13 +76,20 @@ export default function App() {
 
     const onPopState = (e) => {
       const st = e.state;
+      if (closingDeckRef.current) {
+        closingDeckRef.current = false;
+        setCurId(null);
+        return;
+      }
       if (window.location.hash === "#settings" || st?.dsaPage === "settings") {
         setPage("settings");
         setCurId(null);
         return;
       }
       setPage("sheet");
-      setCurId(st?.drawer || null);
+      if (!st?.dsaDeck) {
+        setCurId(null);
+      }
     };
 
     window.addEventListener("popstate", onPopState);
@@ -122,39 +147,62 @@ export default function App() {
         (!filter.d || q.difficulty === filter.d) &&
         (!filter.t || (q.tags || []).includes(filter.t))
       )
-      .sort((a, b) => DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty] || a.title.localeCompare(b.title));
-  }, [topicItems, filter]);
+      .sort((a, b) =>
+        sortMode === "path"
+          ? compareByLearningPath(a, b)
+          : DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty] || a.title.localeCompare(b.title)
+      );
+  }, [topicItems, filter, sortMode]);
 
   const curIdx = items.findIndex((q) => q.id === curId);
-  const cur = curIdx >= 0 ? items[curIdx] : null;
-  const prevTitle = curIdx > 0 ? items[curIdx - 1].title : null;
-  const nextTitle = curIdx >= 0 && curIdx < items.length - 1 ? items[curIdx + 1].title : null;
 
-  const openDrawer = useCallback((id) => {
+  const getNextOrder = useCallback(
+    (topicName) => {
+      let maxOrder = 0;
+      for (const q of questions) {
+        if (q.topic === topicName && typeof q.order === "number" && Number.isFinite(q.order)) {
+          if (q.order > maxOrder) maxOrder = q.order;
+        }
+      }
+      return maxOrder > 0
+        ? Math.floor(maxOrder) + 1
+        : questions.filter((q) => q.topic === topicName).length + 1;
+    },
+    [questions]
+  );
+
+  const openDeck = useCallback((id) => {
+    closingDeckRef.current = false;
     setCurId(id);
     const baseUrl = window.location.pathname + window.location.search;
-    window.history.pushState({ dsaHome: true, drawer: id }, "", baseUrl);
+    if (!window.history.state?.dsaDeck) {
+      window.history.pushState({ dsaHome: true, dsaDeck: true }, "", baseUrl);
+    }
   }, []);
 
-  const closeDrawer = useCallback(() => {
+  const closeDeck = useCallback(() => {
     setCurId(null);
-    if (window.history.state?.drawer) {
+    if (window.history.state?.dsaDeck) {
+      closingDeckRef.current = true;
       window.history.back();
     }
   }, []);
 
-  const stepDrawer = useCallback(
+  const stepDeck = useCallback(
     (delta) => {
-      if (curIdx < 0) return;
-      const next = items[curIdx + delta];
-      if (!next) return;
-      setCurId(next.id);
-      if (window.history.state?.drawer) {
-        const baseUrl = window.location.pathname + window.location.search;
-        window.history.replaceState({ dsaHome: true, drawer: next.id }, "", baseUrl);
-      }
+      setCurId((prevId) => {
+        const idx = items.findIndex((q) => q.id === prevId);
+        if (idx < 0) return prevId;
+        const next = items[idx + delta];
+        return next ? next.id : prevId;
+      });
     },
-    [curIdx, items]
+    [items]
+  );
+
+  const handleMarkRevised = useCallback(
+    (id, revised) => markRevised(id, revised, { canPersist: isAdmin }),
+    [markRevised, isAdmin]
   );
 
   const selectTopic = (topic) => {
@@ -223,8 +271,16 @@ export default function App() {
           settings={settings}
           onApplyPreset={applyPreset}
           onUpdate={updateSetting}
-          onReset={resetSettings}
+          onReset={() => {
+            resetSettings();
+            setSortMode("path");
+          }}
           onBack={() => navigate("sheet")}
+          sortMode={sortMode}
+          onChangeSortMode={setSortMode}
+          questions={questions}
+          activeTopic={activeTopic}
+          onSaveTopicOrder={saveTopicOrder}
           onClearQuestionsCache={clearCacheAndRefresh}
           onClearAllCache={handleClearAllCache}
           isAdmin={isAdmin}
@@ -270,7 +326,7 @@ export default function App() {
                   items={items}
                   totalInTopic={topicItems.length}
                   activeTopic={activeTopic}
-                  onSelect={openDrawer}
+                  onSelect={openDeck}
                 />
               </main>
             )
@@ -280,14 +336,15 @@ export default function App() {
         </>
       )}
 
-      <QuestionDrawer
-        q={cur}
-        onClose={closeDrawer}
-        prevTitle={prevTitle}
-        nextTitle={nextTitle}
-        onPrev={() => stepDrawer(-1)}
-        onNext={() => stepDrawer(1)}
+      <QuestionDeck
+        items={items}
+        curIdx={curIdx}
+        onClose={closeDeck}
+        onStep={stepDeck}
+        onMarkRevised={handleMarkRevised}
+        canPersistRevision={isAdmin}
         isAdmin={isAdmin}
+        modalOpen={Boolean(form)}
         onEdit={(q) => setForm(q)}
         onDelete={handleDelete}
       />
@@ -296,6 +353,7 @@ export default function App() {
         <QuestionForm
           initial={form === "new" ? null : form}
           defaultTopic={activeTopic}
+          getNextOrder={getNextOrder}
           onSave={handleSave}
           onCancel={() => setForm(null)}
         />
