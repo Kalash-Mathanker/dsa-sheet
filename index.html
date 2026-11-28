@@ -12,13 +12,14 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Lora:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Instrument+Sans:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Lora:wght@400;500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" />
   <script>
     (function () {
       try {
         var s = JSON.parse(localStorage.getItem("dsa-sheet-settings") || "{}");
         var r = document.documentElement;
         if (s.mode === "light" || s.mode === "dark") r.setAttribute("data-theme", s.mode);
+        if (s.preset && s.preset !== "clean-sheet") r.setAttribute("data-preset", s.preset);
         if (s.palette && s.palette !== "ocean") r.setAttribute("data-palette", s.palette);
         if (s._codeTone === "light") r.setAttribute("data-code", "light");
         var vars = {
@@ -30,6 +31,8 @@
           accent: "--accent",
           accentSoft: "--accent-soft",
           accentInk: "--accent-ink",
+          easy: "--easy",
+          easyBg: "--easy-bg",
           line: "--line",
           code: "--code-bg",
           codeInk: "--code-ink",
@@ -47,9 +50,14 @@
           jakarta: '"Plus Jakarta Sans", system-ui, sans-serif',
           serif: '"Lora", Georgia, serif',
           editorial: '"Lora", Georgia, serif',
-          jetbrains: '"JetBrains Mono", monospace'
+          jetbrains: '"JetBrains Mono", monospace',
+          chalk: '"Patrick Hand", "Caveat", cursive, sans-serif'
+        };
+        var headingFonts = {
+          chalk: '"Caveat", "Patrick Hand", cursive, sans-serif'
         };
         if (s.font && fonts[s.font]) r.style.setProperty("--font-sans", fonts[s.font]);
+        if (s.font && headingFonts[s.font]) r.style.setProperty("--font-heading", headingFonts[s.font]);
         var meta = document.getElementById("theme-color");
         if (meta) {
           var dark = s.mode === "dark" || (s.mode !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);

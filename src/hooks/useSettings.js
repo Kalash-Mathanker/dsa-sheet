@@ -38,6 +38,12 @@ export function applySettings(settings) {
     root.removeAttribute("data-theme");
   }
 
+  if (settings.preset && settings.preset !== "clean-sheet") {
+    root.setAttribute("data-preset", settings.preset);
+  } else {
+    root.removeAttribute("data-preset");
+  }
+
   if (settings.palette && settings.palette !== "ocean") {
     root.setAttribute("data-palette", settings.palette);
   } else {
@@ -60,6 +66,11 @@ export function applySettings(settings) {
 
   const font = FONT_STYLES.find((f) => f.id === settings.font) || FONT_STYLES[0];
   root.style.setProperty("--font-sans", font.stack);
+  if (font.headingStack) {
+    root.style.setProperty("--font-heading", font.headingStack);
+  } else {
+    root.style.removeProperty("--font-heading");
+  }
 
   const meta = document.getElementById("theme-color");
   if (meta) {

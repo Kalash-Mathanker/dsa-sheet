@@ -50,6 +50,14 @@ export const FONT_STYLES = [
     stack: '"JetBrains Mono", monospace',
     sample: "Terminal-first look across every card and heading.",
   },
+  {
+    id: "chalk",
+    label: "Caveat & Patrick Hand",
+    category: "Handwritten Chalk",
+    stack: '"Patrick Hand", "Caveat", cursive, sans-serif',
+    headingStack: '"Caveat", "Patrick Hand", cursive, sans-serif',
+    sample: "Classroom chalkboard headings paired with legible handwritten notes.",
+  },
 ];
 
 export const THEME_PRESETS = [
@@ -185,6 +193,31 @@ export const THEME_PRESETS = [
       codeBar: "#1B2B22",
     },
   },
+  {
+    id: "blackboard",
+    label: "Blackboard & Chalk",
+    category: "Classroom",
+    mode: "dark",
+    palette: "chalk",
+    font: "chalk",
+    tokens: {
+      canvas: "#191A19",
+      surface: "#222421",
+      surface2: "#2C2E2A",
+      ink: "#F1EBDD",
+      muted: "#AAA99E",
+      accent: "#F5D34F",
+      accentSoft: "rgba(245, 211, 79, 0.14)",
+      accentInk: "#191A19",
+      easy: "#83D99A",
+      easyBg: "rgba(131, 217, 154, 0.14)",
+      line: "#55564F",
+      code: "#111512",
+      codeInk: "#F1EBDD",
+      codeLine: "#363832",
+      codeBar: "#171A17",
+    },
+  },
 ];
 
 export const TOKEN_CSS_VARS = {
@@ -196,6 +229,8 @@ export const TOKEN_CSS_VARS = {
   accent: "--accent",
   accentSoft: "--accent-soft",
   accentInk: "--accent-ink",
+  easy: "--easy",
+  easyBg: "--easy-bg",
   line: "--line",
   code: "--code-bg",
   codeInk: "--code-ink",

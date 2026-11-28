@@ -313,7 +313,9 @@ export default function SettingsPage({
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-baseline gap-2.5">
               <span className="text-xs font-medium tabular-nums text-muted">01.</span>
-              <span className="text-base font-semibold tracking-tight">Two Sum</span>
+              <span className="text-base font-semibold tracking-tight [font-family:var(--font-heading)]">
+                Two Sum
+              </span>
             </div>
             <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${DIFFICULTY_BADGE.Easy}`}>
               Easy

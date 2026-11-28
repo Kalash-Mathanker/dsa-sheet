@@ -13,9 +13,70 @@ const blank = {
 };
 const lines = (s) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 
+const VALID_EXAMPLE_TYPES = new Set(EXAMPLE_TYPES.map((t) => t.id));
+const VALID_DIFFICULTIES = new Set(["Easy", "Medium", "Hard"]);
+
 function toEditableValue(val) {
   if (val === undefined || val === null) return "";
   return typeof val === "string" ? val : JSON.stringify(val, null, 2);
+}
+
+function toStringList(val, sep) {
+  if (Array.isArray(val)) return val.map((x) => String(x ?? "").trim()).filter(Boolean).join(sep);
+  return typeof val === "string" ? val : "";
+}
+
+function toFormState(q, fallbackTopic = TOPICS[0]) {
+  const examples = Array.isArray(q.examples) && q.examples.length
+    ? q.examples.map((ex) => {
+        const rawType = ex?.type === "linkedlist" ? "linked-list" : ex?.type;
+        return {
+          ...blankExample(),
+          ...(ex || {}),
+          type: VALID_EXAMPLE_TYPES.has(rawType) ? rawType : "auto",
+          input: toEditableValue(ex?.input),
+          output: toEditableValue(ex?.output),
+          explanation: ex?.explanation || "",
+        };
+      })
+    : [blankExample()];
+
+  const solutions = Array.isArray(q.solutions) && q.solutions.length
+    ? q.solutions.map((s, i) => ({
+        ...blankSol(),
+        ...(s || {}),
+        language: SUPPORTED_LANGUAGES.includes(s?.language) ? s.language : "javascript",
+        time: s?.time || (i === 0 ? q.time || "" : ""),
+        space: s?.space || (i === 0 ? q.space || "" : ""),
+        approach: s?.approach || (i === 0 ? q.approach || "" : ""),
+      }))
+    : [blankSol()];
+
+  return {
+    ...blank,
+    ...q,
+    topic: TOPICS.includes(q.topic) ? q.topic : fallbackTopic,
+    difficulty: VALID_DIFFICULTIES.has(q.difficulty) ? q.difficulty : blank.difficulty,
+    tags: toStringList(q.tags, ", "),
+    pitfalls: toStringList(q.pitfalls, "\n"),
+    followUps: toStringList(q.followUps, "\n"),
+    examples,
+    solutions,
+  };
+}
+
+function parsePastedQuestion(raw) {
+  let cleaned = raw.trim();
+  const fence = cleaned.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  if (fence) cleaned = fence[1].trim();
+  if (!cleaned) throw new Error("Paste a question JSON object first.");
+
+  const parsed = JSON.parse(cleaned);
+  const obj = Array.isArray(parsed) ? parsed[0] : parsed;
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
+    throw new Error("Expected a JSON object for the question.");
+  }
+  return obj;
 }
 
 function parseExampleValue(raw) {
@@ -44,33 +105,30 @@ const Field = ({ label, children, className = "mb-2.5 grid gap-1" }) => (
 export default function QuestionForm({ initial, defaultTopic, onSave, onCancel }) {
   const ref = useRef(null);
   const [v, setV] = useState(() =>
-    initial ? {
-      ...blank, ...initial,
-      tags: (initial.tags || []).join(", "),
-      pitfalls: (initial.pitfalls || []).join("\n"),
-      followUps: (initial.followUps || []).join("\n"),
-      examples: initial.examples?.length
-        ? initial.examples.map((ex) => ({
-            ...blankExample(),
-            ...ex,
-            input: toEditableValue(ex.input),
-            output: toEditableValue(ex.output),
-            explanation: ex.explanation || "",
-          }))
-        : [blankExample()],
-      solutions: initial.solutions?.length
-        ? initial.solutions.map((s, i) => ({
-            ...blankSol(),
-            ...s,
-            time: s.time || (i === 0 ? initial.time || "" : ""),
-            space: s.space || (i === 0 ? initial.space || "" : ""),
-            approach: s.approach || (i === 0 ? initial.approach || "" : ""),
-          }))
-        : [blankSol()],
-    } : { ...blank, topic: defaultTopic || blank.topic }
+    initial ? toFormState(initial, blank.topic) : { ...blank, topic: defaultTopic || blank.topic }
   );
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [showJson, setShowJson] = useState(false);
+  const [jsonText, setJsonText] = useState("");
+  const [jsonErr, setJsonErr] = useState("");
+
+  const applyJson = () => {
+    try {
+      const parsed = parsePastedQuestion(jsonText);
+      setV((prev) => {
+        const next = toFormState(parsed, prev.topic);
+        if (prev.id) next.id = prev.id;
+        else delete next.id;
+        return next;
+      });
+      setJsonErr("");
+      setErr("");
+      setShowJson(false);
+    } catch (e) {
+      setJsonErr(e.message || "Invalid JSON.");
+    }
+  };
 
   useEffect(() => { ref.current.showModal(); }, []);
 
@@ -139,7 +197,66 @@ export default function QuestionForm({ initial, defaultTopic, onSave, onCancel }
       onClose={onCancel}
       className="max-h-[90vh] w-[min(620px,94vw)] overflow-y-auto rounded-[14px] border border-line bg-surface px-[22px] py-5 text-ink"
     >
-      <h2 className="mt-0 mb-3 text-xl font-semibold">{initial ? "Edit question" : "Add question"}</h2>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="m-0 text-xl font-semibold">{initial ? "Edit question" : "Add question"}</h2>
+        <button
+          type="button"
+          className={BTN}
+          onClick={() => {
+            setShowJson((s) => !s);
+            setJsonErr("");
+          }}
+        >
+          {showJson ? "Hide JSON" : "Paste JSON"}
+        </button>
+      </div>
+      {showJson && (
+        <div className="mb-3.5 rounded-lg border border-dashed border-line bg-bg/60 p-3">
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <span className="text-[11px] font-medium text-muted">
+              Paste a question JSON object (markdown ```json fences are fine)
+            </span>
+            {jsonText && (
+              <button
+                type="button"
+                className="cursor-pointer border-0 bg-transparent p-0 text-[11px] text-muted hover:text-ink"
+                onClick={() => {
+                  setJsonText("");
+                  setJsonErr("");
+                }}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <textarea
+            className={`${FIELD_CLS} font-mono text-xs`}
+            rows={5}
+            placeholder={'{\n  "title": "Two Sum",\n  "topic": "Arrays & Hashing",\n  "difficulty": "Easy",\n  ...\n}'}
+            value={jsonText}
+            onChange={(e) => {
+              setJsonText(e.target.value);
+              if (jsonErr) setJsonErr("");
+            }}
+          />
+          {jsonErr && <div className="mt-1.5 text-xs text-red-400">{jsonErr}</div>}
+          <div className="mt-2 flex justify-end gap-2">
+            <button
+              type="button"
+              className={BTN}
+              onClick={() => {
+                setShowJson(false);
+                setJsonErr("");
+              }}
+            >
+              Cancel
+            </button>
+            <button type="button" className={BTN_PRIMARY} onClick={applyJson}>
+              Fill form
+            </button>
+          </div>
+        </div>
+      )}
       <Field label="Title"><input className={FIELD_CLS} value={v.title} onChange={set("title")} /></Field>
       <Field label="Problem link"><input className={FIELD_CLS} value={v.link} onChange={set("link")} /></Field>
 
