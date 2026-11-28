@@ -29,7 +29,7 @@ export default function QuestionList({ items, totalInTopic, activeTopic, onSelec
               <span className="shrink-0 text-xs font-medium tabular-nums text-muted">
                 {String(idx + 1).padStart(2, "0")}.
               </span>
-              <span className="text-base font-semibold tracking-tight">{x.title}</span>
+              <span className="text-base font-semibold tracking-tight [font-family:var(--font-heading)]">{x.title}</span>
             </div>
             <span
               className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${DIFFICULTY_BADGE[x.difficulty] || ""}`}

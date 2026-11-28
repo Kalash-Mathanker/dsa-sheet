@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { TOPIC_STORAGE_KEY, TOPICS } from "./constants/topics";
 import { DIFFICULTY_RANK } from "./constants/questions";
-import { BTN, BTN_PRIMARY } from "./constants/ui";
 import { useAdmin } from "./hooks/useAdmin";
 import { useQuestions } from "./hooks/useQuestions";
 import { useSettings } from "./hooks/useSettings";
@@ -42,8 +41,6 @@ export default function App() {
   const [filter, setFilter] = useState({ q: "", d: "", t: "" });
   const [curId, setCurId] = useState(null);
   const [form, setForm] = useState(null); // null | "new" | question
-  const [exitPrompt, setExitPrompt] = useState(false);
-  const allowExitRef = useRef(false);
 
   useEffect(() => {
     if (!activeTopic) return;
@@ -54,37 +51,20 @@ export default function App() {
 
   useEffect(() => {
     const baseUrl = window.location.pathname + window.location.search;
-    if (!window.history.state?.dsaGuard && !window.history.state?.dsaHome && !window.history.state?.dsaPage) {
-      const startedInSettings = window.location.hash === "#settings";
-      window.history.replaceState({ dsaGuard: true }, "", baseUrl);
-      window.history.pushState({ dsaHome: true }, "", baseUrl);
-      if (startedInSettings) {
-        window.history.pushState({ dsaPage: "settings" }, "", baseUrl + "#settings");
-      }
+    if (window.location.hash === "#settings" && !window.history.state?.dsaPage) {
+      window.history.replaceState({ dsaHome: true }, "", baseUrl);
+      window.history.pushState({ dsaPage: "settings" }, "", baseUrl + "#settings");
     }
 
     const onPopState = (e) => {
-      if (allowExitRef.current) return;
       const st = e.state;
       if (window.location.hash === "#settings" || st?.dsaPage === "settings") {
         setPage("settings");
         setCurId(null);
-        setExitPrompt(false);
         return;
       }
       setPage("sheet");
-      if (st?.drawer) {
-        setCurId(st.drawer);
-        setExitPrompt(false);
-        return;
-      }
-      setCurId(null);
-      if (st?.dsaGuard) {
-        window.history.pushState({ dsaHome: true }, "", baseUrl);
-        setExitPrompt(true);
-      } else {
-        setExitPrompt(false);
-      }
+      setCurId(st?.drawer || null);
     };
 
     window.addEventListener("popstate", onPopState);
@@ -94,7 +74,6 @@ export default function App() {
   const navigate = useCallback((nextPage) => {
     const baseUrl = window.location.pathname + window.location.search;
     setCurId(null);
-    setExitPrompt(false);
     if (nextPage === "settings") {
       setPage("settings");
       if (window.location.hash !== "#settings") {
@@ -224,12 +203,6 @@ export default function App() {
     await clearCacheAndRefresh();
   };
 
-  const confirmExit = () => {
-    allowExitRef.current = true;
-    setExitPrompt(false);
-    window.history.go(-2);
-  };
-
   const isSettings = page === "settings";
 
   return (
@@ -326,38 +299,6 @@ export default function App() {
           onSave={handleSave}
           onCancel={() => setForm(null)}
         />
-      )}
-
-      {exitPrompt && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="exit-title"
-          className="fixed inset-0 z-50 grid place-items-center bg-black/45 p-5"
-          onClick={() => setExitPrompt(false)}
-        >
-          <div
-            className="grid w-full max-w-[320px] gap-4 rounded-2xl border border-line bg-surface p-5 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div>
-              <h2 id="exit-title" className="m-0 text-base font-semibold">
-                Exit DSA Sheet?
-              </h2>
-              <p className="mt-1 mb-0 text-sm text-muted">
-                You are at the home screen. Do you want to leave?
-              </p>
-            </div>
-            <div className="flex justify-end gap-2">
-              <button type="button" className={BTN} onClick={confirmExit}>
-                Exit
-              </button>
-              <button type="button" className={BTN_PRIMARY} onClick={() => setExitPrompt(false)}>
-                Stay
-              </button>
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );
