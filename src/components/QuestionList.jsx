@@ -1,3 +1,4 @@
+import { CheckCircle2 } from "lucide-react";
 import { DIFFICULTY_BADGE } from "../constants/ui";
 import { TagBadge } from "./TagBadge";
 
@@ -29,13 +30,26 @@ export default function QuestionList({ items, totalInTopic, activeTopic, onSelec
               <span className="shrink-0 text-xs font-medium tabular-nums text-muted">
                 {String(idx + 1).padStart(2, "0")}.
               </span>
-              <span className="text-base font-semibold tracking-tight [font-family:var(--font-heading)]">{x.title}</span>
+              <span className="text-base font-semibold tracking-tight [font-family:var(--font-heading)]">
+                {x.title}
+              </span>
             </div>
-            <span
-              className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${DIFFICULTY_BADGE[x.difficulty] || ""}`}
-            >
-              {x.difficulty}
-            </span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {x.revised && (
+                <span
+                  title="Revised"
+                  aria-label="Revised"
+                  className="inline-flex items-center justify-center rounded-full bg-easy-bg p-1 text-easy"
+                >
+                  <CheckCircle2 size={12} aria-hidden="true" />
+                </span>
+              )}
+              <span
+                className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${DIFFICULTY_BADGE[x.difficulty] || ""}`}
+              >
+                {x.difficulty}
+              </span>
+            </div>
           </div>
 
           {x.crux && (

@@ -84,7 +84,15 @@ export default function CodeViewer({
         </div>
       </div>
 
-      <div className={fullscreen ? "flex-1 overflow-auto p-1" : "overflow-x-auto"}>
+      <div
+        className={
+          fullscreen
+            ? "flex-1 overflow-auto p-1"
+            : wrap
+              ? "overflow-x-hidden"
+              : "overflow-x-auto"
+        }
+      >
         <table className="w-full border-collapse font-mono text-xs leading-[1.6] [tab-size:2] sm:text-[13px]">
           <tbody>
             {lines.map((lineHtml, idx) => {

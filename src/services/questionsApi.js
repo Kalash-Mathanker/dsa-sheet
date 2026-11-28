@@ -67,6 +67,13 @@ async function commitInBatches(items, apply) {
   }
 }
 
+function toMillis(ts) {
+  if (typeof ts === "number" && Number.isFinite(ts)) return ts;
+  if (ts && typeof ts.toMillis === "function") return ts.toMillis();
+  if (ts && typeof ts.seconds === "number") return ts.seconds * 1000;
+  return 0;
+}
+
 export async function listQuestions(force = false) {
   if (!force) {
     try {
@@ -76,7 +83,11 @@ export async function listQuestions(force = false) {
   }
   const data = (await getDocs(col)).docs.map((d) => {
     const { createdAt, ...rest } = d.data();
-    return { id: d.id, ...decodeFromFirestore(rest) };
+    return {
+      id: d.id,
+      createdAt: toMillis(createdAt),
+      ...decodeFromFirestore(rest),
+    };
   });
   try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), data })); } catch {}
   return data;
@@ -90,6 +101,35 @@ export async function createQuestion(q) {
 export async function updateQuestion(id, q) {
   await updateDoc(doc(db, "questions", id), encodeForFirestore(q));
   clearCache();
+}
+
+export async function reorderQuestions(updates) {
+  if (!Array.isArray(updates) || !updates.length) return;
+  await commitInBatches(updates, (batch, { id, order }) => {
+    batch.update(doc(db, "questions", id), { order });
+  });
+  for (const { id, order } of updates) {
+    patchQuestionsCache(id, { order });
+  }
+}
+
+function patchQuestionsCache(id, patch) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY));
+    if (raw && Array.isArray(raw.data)) {
+      raw.data = raw.data.map((q) => (q.id === id ? { ...q, ...patch } : q));
+      localStorage.setItem(KEY, JSON.stringify(raw));
+    }
+  } catch {}
+}
+
+export async function setQuestionRevised(id, revised) {
+  const next = Boolean(revised);
+  await updateDoc(doc(db, "questions", id), {
+    revised: next,
+    revisedAt: next ? serverTimestamp() : null,
+  });
+  patchQuestionsCache(id, { revised: next });
 }
 
 export async function deleteQuestion(id) {

@@ -6,7 +6,7 @@ import { BTN, BTN_DANGER, BTN_PRIMARY, FIELD_CLS } from "../constants/ui";
 const blankSol = () => ({ label: "", language: "javascript", time: "", space: "", approach: "", code: "" });
 const blankExample = () => ({ type: "auto", input: "", output: "", explanation: "" });
 const blank = {
-  title: "", link: "", topic: TOPICS[0], difficulty: "Easy", tags: "",
+  title: "", link: "", topic: TOPICS[0], difficulty: "Easy", order: "", tags: "",
   time: "", space: "", statement: "", crux: "", approach: "", pitfalls: "", followUps: "",
   examples: [blankExample()],
   solutions: [blankSol()],
@@ -57,6 +57,12 @@ function toFormState(q, fallbackTopic = TOPICS[0]) {
     ...q,
     topic: TOPICS.includes(q.topic) ? q.topic : fallbackTopic,
     difficulty: VALID_DIFFICULTIES.has(q.difficulty) ? q.difficulty : blank.difficulty,
+    order:
+      typeof q.order === "number" && Number.isFinite(q.order)
+        ? String(q.order)
+        : typeof q.order === "string"
+          ? q.order
+          : "",
     tags: toStringList(q.tags, ", "),
     pitfalls: toStringList(q.pitfalls, "\n"),
     followUps: toStringList(q.followUps, "\n"),
@@ -102,7 +108,7 @@ const Field = ({ label, children, className = "mb-2.5 grid gap-1" }) => (
 /**
  * Modal dialog for creating or editing a DSA question, its examples, and its approaches.
  */
-export default function QuestionForm({ initial, defaultTopic, onSave, onCancel }) {
+export default function QuestionForm({ initial, defaultTopic, getNextOrder, onSave, onCancel }) {
   const ref = useRef(null);
   const [v, setV] = useState(() =>
     initial ? toFormState(initial, blank.topic) : { ...blank, topic: defaultTopic || blank.topic }
@@ -166,6 +172,14 @@ export default function QuestionForm({ initial, defaultTopic, onSave, onCancel }
         output: parseExampleValue(ex.output),
         ...(ex.explanation.trim() ? { explanation: ex.explanation.trim() } : {}),
       }));
+    const rawOrder = String(v.order ?? "").trim();
+    const numericOrder = Number(rawOrder);
+    const resolvedOrder =
+      rawOrder !== "" && Number.isFinite(numericOrder)
+        ? numericOrder
+        : !id && getNextOrder
+          ? getNextOrder(v.topic)
+          : undefined;
     const data = {
       ...rest,
       title: v.title.trim(),
@@ -180,6 +194,8 @@ export default function QuestionForm({ initial, defaultTopic, onSave, onCancel }
       examples,
       solutions: sols,
     };
+    if (resolvedOrder !== undefined) data.order = resolvedOrder;
+    else delete data.order;
     try { await onSave(data, id); }
     catch (e) {
       setErr(
@@ -260,7 +276,7 @@ export default function QuestionForm({ initial, defaultTopic, onSave, onCancel }
       <Field label="Title"><input className={FIELD_CLS} value={v.title} onChange={set("title")} /></Field>
       <Field label="Problem link"><input className={FIELD_CLS} value={v.link} onChange={set("link")} /></Field>
 
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
         <Field label="Topic">
           <select className={FIELD_CLS} value={v.topic} onChange={set("topic")}>
             {TOPICS.map((t) => <option key={t}>{t}</option>)}
@@ -270,6 +286,16 @@ export default function QuestionForm({ initial, defaultTopic, onSave, onCancel }
           <select className={FIELD_CLS} value={v.difficulty} onChange={set("difficulty")}>
             {["Easy", "Medium", "Hard"].map((d) => <option key={d}>{d}</option>)}
           </select>
+        </Field>
+        <Field label="Order (learning path)">
+          <input
+            type="number"
+            step="any"
+            placeholder="Auto (end)"
+            className={FIELD_CLS}
+            value={v.order}
+            onChange={set("order")}
+          />
         </Field>
       </div>
 
