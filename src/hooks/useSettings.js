@@ -71,6 +71,11 @@ export function applySettings(settings) {
   } else {
     root.style.removeProperty("--font-heading");
   }
+  if (font.monoStack) {
+    root.style.setProperty("--font-mono", font.monoStack);
+  } else {
+    root.style.removeProperty("--font-mono");
+  }
 
   const meta = document.getElementById("theme-color");
   if (meta) {

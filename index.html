@@ -12,7 +12,7 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Instrument+Sans:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Lora:wght@400;500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Instrument+Sans:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Lora:wght@400;500;600&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" />
   <script>
     (function () {
       try {
@@ -33,6 +33,10 @@
           accentInk: "--accent-ink",
           easy: "--easy",
           easyBg: "--easy-bg",
+          med: "--med",
+          medBg: "--med-bg",
+          hard: "--hard",
+          hardBg: "--hard-bg",
           line: "--line",
           code: "--code-bg",
           codeInk: "--code-ink",
@@ -51,13 +55,18 @@
           serif: '"Lora", Georgia, serif',
           editorial: '"Lora", Georgia, serif',
           jetbrains: '"JetBrains Mono", monospace',
-          chalk: '"Patrick Hand", "Caveat", cursive, sans-serif'
+          chalk: '"Patrick Hand", "Caveat", cursive, sans-serif',
+          "ibm-plex": '"IBM Plex Sans", system-ui, sans-serif'
         };
         var headingFonts = {
           chalk: '"Caveat", "Patrick Hand", cursive, sans-serif'
         };
+        var monoFonts = {
+          "ibm-plex": '"IBM Plex Mono", "JetBrains Mono", monospace'
+        };
         if (s.font && fonts[s.font]) r.style.setProperty("--font-sans", fonts[s.font]);
         if (s.font && headingFonts[s.font]) r.style.setProperty("--font-heading", headingFonts[s.font]);
+        if (s.font && monoFonts[s.font]) r.style.setProperty("--font-mono", monoFonts[s.font]);
         var meta = document.getElementById("theme-color");
         if (meta) {
           var dark = s.mode === "dark" || (s.mode !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);

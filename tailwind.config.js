@@ -5,7 +5,7 @@ export default {
     extend: {
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
-        mono: ['"JetBrains Mono"', "monospace"],
+        mono: ["var(--font-mono)", '"JetBrains Mono"', "monospace"],
       },
       colors: {
         canvas: "var(--bg)",

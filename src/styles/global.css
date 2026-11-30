@@ -6,6 +6,7 @@
   :root {
     --font-sans: "Instrument Sans", system-ui, sans-serif;
     --font-heading: var(--font-sans);
+    --font-mono: "JetBrains Mono", monospace;
     --bg: #f4f6f4;
     --surface: #ffffff;
     --surface-2: #eef2ef;
@@ -206,6 +207,34 @@
   --hl-n: #b45309;
   --copy-bg: rgba(57, 53, 47, 0.07);
   --copy-line: rgba(57, 53, 47, 0.18);
+}
+
+/* Research Paper (Carbon Design System light technical aesthetic + high-contrast Carbon code) */
+:root[data-preset="research-paper"] {
+  --hl-k: #78a9ff;
+  --hl-s: #6fdc8c;
+  --hl-c: #a8a8a8;
+  --hl-n: #ffd166;
+  --copy-bg: rgba(244, 244, 244, 0.1);
+  --copy-line: rgba(244, 244, 244, 0.24);
+}
+
+:root[data-preset="research-paper"] :is(.rounded-2xl, .rounded-xl, .rounded-lg, .rounded-\[9px\], .rounded-\[10px\], .rounded-\[14px\]) {
+  border-radius: 0.1875rem;
+}
+
+:root[data-preset="research-paper"] .shadow-xl,
+:root[data-preset="research-paper"] .shadow-lg {
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.1);
+}
+
+:root[data-preset="research-paper"] .uppercase,
+:root[data-preset="research-paper"] .tabular-nums {
+  font-family: var(--font-mono);
+}
+
+:root[data-preset="research-paper"] .uppercase {
+  letter-spacing: 0.08em;
 }
 
 /* Syntax highlighter tokens emitted by utils/highlight.js */
