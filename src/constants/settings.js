@@ -58,6 +58,14 @@ export const FONT_STYLES = [
     headingStack: '"Caveat", "Patrick Hand", cursive, sans-serif',
     sample: "Classroom chalkboard headings paired with legible handwritten notes.",
   },
+  {
+    id: "ibm-plex",
+    label: "IBM Plex Sans & Mono",
+    category: "Technical Carbon",
+    stack: '"IBM Plex Sans", system-ui, sans-serif',
+    monoStack: '"IBM Plex Mono", "JetBrains Mono", monospace',
+    sample: "Architectural clarity with technical IBM Plex Mono metrics and code.",
+  },
 ];
 
 export const THEME_PRESETS = [
@@ -218,6 +226,35 @@ export const THEME_PRESETS = [
       codeBar: "#171A17",
     },
   },
+  {
+    id: "research-paper",
+    label: "Research Paper",
+    category: "Editorial Carbon",
+    mode: "light",
+    palette: "carbon",
+    font: "ibm-plex",
+    tokens: {
+      canvas: "#FFFFFF",
+      surface: "#F4F4F4",
+      surface2: "#E0E0E0",
+      ink: "#161616",
+      muted: "#525252",
+      accent: "#0F62FE",
+      accentSoft: "#D0E2FF",
+      accentInk: "#FFFFFF",
+      easy: "#198038",
+      easyBg: "#DEFBE6",
+      med: "#8E6A00",
+      medBg: "#FCF4D6",
+      hard: "#DA1E28",
+      hardBg: "#FFD7D9",
+      line: "#E0E0E0",
+      code: "#161616",
+      codeInk: "#F4F4F4",
+      codeLine: "#393939",
+      codeBar: "#262626",
+    },
+  },
 ];
 
 export const TOKEN_CSS_VARS = {
@@ -231,6 +268,10 @@ export const TOKEN_CSS_VARS = {
   accentInk: "--accent-ink",
   easy: "--easy",
   easyBg: "--easy-bg",
+  med: "--med",
+  medBg: "--med-bg",
+  hard: "--hard",
+  hardBg: "--hard-bg",
   line: "--line",
   code: "--code-bg",
   codeInk: "--code-ink",

@@ -102,7 +102,7 @@ export default function CodeViewer({
                 <tr key={idx}>
                   <td
                     aria-hidden="true"
-                    className={`w-px select-none border-r border-[color:var(--code-line)] pr-2 pl-2.5 text-right align-top tabular-nums opacity-40 sm:pr-3 sm:pl-3.5 ${padTop} ${padBottom}`}
+                    className={`w-px select-none border-r border-[color:var(--code-line)] pr-2 pl-2.5 text-right align-top tabular-nums opacity-55 sm:pr-3 sm:pl-3.5 ${padTop} ${padBottom}`}
                   >
                     {idx + 1}
                   </td>
